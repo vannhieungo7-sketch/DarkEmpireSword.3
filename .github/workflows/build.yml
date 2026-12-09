@@ -1,0 +1,44 @@
+name: Build DARK EMPIRE - Hac Am Kiem
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Extract plugin ZIP
+        run: |
+          unzip -q DarkEmpireSword.2.zip -d extracted
+
+      - name: Find Maven project
+        run: |
+          POM=$(find extracted -name pom.xml | head -n 1)
+          test -n "$POM" || exit 1
+          echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
+
+      - name: Build plugin
+        run: |
+          cd "$PROJECT_DIR"
+          mvn -B clean package
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: DarkEmpireSword-JAR
+          path: extracted/**/target/*.jar
+          if-no-files-found: error
+          
